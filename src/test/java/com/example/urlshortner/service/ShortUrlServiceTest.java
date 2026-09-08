@@ -26,7 +26,7 @@ class ShortUrlServiceTest {
     @Test
     void createsAndReplaysAnIdempotentRequest() {
         var saved = new ShortUrl("abc1234", "https://example.com", Instant.now(), null, true, 0);
-        when(repository.findByIdempotencyKey("request-1")).thenReturn(Optional.empty(), Optional.of(saved));
+        doReturn(Optional.empty(), Optional.of(saved)).when(repository).findByIdempotencyKey("request-1");
         when(repository.exists("abc1234")).thenReturn(false);
         when(codeGenerator.nextCode()).thenReturn("abc1234");
         when(repository.save(eq("request-1"), any())).thenReturn(saved);

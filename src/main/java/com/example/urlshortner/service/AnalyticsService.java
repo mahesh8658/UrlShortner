@@ -40,7 +40,7 @@ public class AnalyticsService {
 
         AnalyticsSummary summary(String code) {
             var counts = byReferrer.entrySet().stream()
-                    .collect(java.util.stream.Collectors.toUnmodifiableMap(Map.Entry::getKey,
+                    .collect(java.util.stream.Collectors.toUnmodifiableMap(entry -> entry.getKey(),
                             entry -> entry.getValue().sum()));
             return new AnalyticsSummary(code, total.sum(), firstClick, lastClick, counts);
         }
