@@ -24,11 +24,17 @@ public class InMemoryUrlRepository implements UrlRepository {
 
     @Override
     public synchronized ShortUrl save(String idempotencyKey, ShortUrl url) {
+        if (idempotencyKey != null) {
+            var existing = idempotentUrls.get(idempotencyKey);
+            if (existing != null) {
+                return existing;
+            }
+        }
         if (urls.putIfAbsent(url.code(), url) != null) {
             throw new IllegalStateException("short code collision");
         }
         if (idempotencyKey != null) {
-            idempotentUrls.putIfAbsent(idempotencyKey, url);
+            idempotentUrls.put(idempotencyKey, url);
         }
         return url;
     }

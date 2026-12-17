@@ -21,6 +21,11 @@ public class ApiExceptionHandler {
         return ErrorResponse.of(404, "Not Found", exception.getMessage(), request.getRequestURI());
     }
 
+    @ExceptionHandler(IllegalStateException.class)
+    public ErrorResponse invalidWorkflowState(IllegalStateException exception, HttpServletRequest request) {
+        return ErrorResponse.of(409, "Conflict", exception.getMessage(), request.getRequestURI());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ErrorResponse badRequest(IllegalArgumentException exception, HttpServletRequest request) {
         return ErrorResponse.of(400, "Bad Request", exception.getMessage(), request.getRequestURI());

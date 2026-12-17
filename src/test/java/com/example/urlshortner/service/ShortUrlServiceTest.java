@@ -51,6 +51,22 @@ class ShortUrlServiceTest {
     }
 
     @Test
+    void acceptsCustomAliasesAndRejectsExpiredUrls() {
+        when(repository.exists("promo_123")).thenReturn(false);
+        when(repository.save(eq("request-2"), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        var service = service(new AnalyticsService());
+
+        var created = service.create(new CreateUrlRequest("https://example.com", "promo_123", null),
+                "request-2", "http://localhost:8080");
+
+        assertEquals("promo_123", created.code());
+        var expiredRequest = new CreateUrlRequest("https://example.com", null,
+                Instant.now().minusSeconds(1));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.create(expiredRequest, null, "http://localhost:8080"));
+    }
+
+    @Test
     void recordsAnalyticsWhenResolving() {
         var url = new ShortUrl("abc1234", "https://example.com", Instant.now(), null, true, 0);
         when(repository.find("abc1234")).thenReturn(Optional.of(url));

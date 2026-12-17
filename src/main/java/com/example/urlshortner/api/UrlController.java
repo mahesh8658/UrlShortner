@@ -23,8 +23,8 @@ public class UrlController {
                                                       @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                                                       HttpServletRequest httpRequest) {
         var baseUrl = httpRequest.getRequestURL().toString().replace("/api/v1/urls", "");
-                                var created = service.create(request, idempotencyKey, baseUrl);
-                                return ResponseEntity.created(URI.create(created.shortUrl())).body(created);
+        var created = service.create(request, idempotencyKey, baseUrl);
+        return ResponseEntity.created(URI.create(created.shortUrl())).body(created);
     }
 
     @GetMapping("/{code}")
