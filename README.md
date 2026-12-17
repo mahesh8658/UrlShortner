@@ -2,29 +2,56 @@
 
 A Java 25 and Spring Boot prototype that turns a URL-shortener requirement into a reviewable engineering outcome. It includes service APIs and a governed orchestration engine for greenfield, brownfield, and ambiguous work.
 
-## Run
+## Run locally
 
-Prerequisites: Java 25 and Maven 3.9+.
+Prerequisites: Java 25 and Maven 3.9+. On macOS, use one Terminal window to start the application:
 
 ```bash
-mvn clean test
+cd /path/to/UrlShortner
 mvn spring-boot:run
 ```
 
-The service listens on `http://localhost:8080`. Health and metrics are available at `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`, and `/actuator/metrics`.
+Keep that terminal open. The service listens at `http://localhost:8080`. In a second Terminal window, check that it is ready:
+
+```bash
+curl http://localhost:8080/actuator/health
+```
+
+Health and metrics are available at `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`, and `/actuator/metrics`.
 
 ## URL API
 
-Create a URL:
+Run the following commands in the same second Terminal window. This creates a short URL for Walmart, saves the returned code in `$CODE`, and prints the new short URL:
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/urls \
+KEY="walmart-$(uuidgen)"
+RESPONSE=$(curl -sS --fail-with-body -X POST http://localhost:8080/api/v1/urls \
   -H 'Content-Type: application/json' \
-  -H 'Idempotency-Key: demo-1' \
-  -d '{"targetUrl":"https://example.com/path","expiresAt":"2030-01-01T00:00:00Z"}'
+  -H "Idempotency-Key: $KEY" \
+  -d '{"targetUrl":"https://www.walmart.com"}')
+printf '%s\n' "$RESPONSE"
+CODE=$(printf '%s' "$RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["code"])')
+echo "Short URL: http://localhost:8080/$CODE"
 ```
 
-Redirect with `GET /{code}`. Inspect with `GET /api/v1/urls/{code}`, read click analytics with `GET /api/v1/urls/{code}/analytics`, and deactivate with `DELETE /api/v1/urls/{code}`.
+Use the saved code to inspect the URL, view click analytics, and test the redirect:
+
+```bash
+curl "http://localhost:8080/api/v1/urls/$CODE"
+curl "http://localhost:8080/api/v1/urls/$CODE/analytics"
+curl -i "http://localhost:8080/$CODE"
+open "http://localhost:8080/$CODE"
+```
+
+The redirect is a `302` response. Opening it in a browser follows the redirect to the target URL. A redirect increments the click count, so check analytics after testing it.
+
+Deactivate a short URL:
+
+```bash
+curl -i -X DELETE "http://localhost:8080/api/v1/urls/$CODE"
+```
+
+Deleting a URL deactivates its code; it does not free or reactivate that code. To create another short URL for the same target, run the create commands again. They generate a new idempotency key and short code. Reusing an idempotency key returns its original URL, even if that URL has since been deactivated.
 
 The API rejects non-HTTP(S) targets, expired links, invalid aliases, duplicate aliases, and oversized idempotency keys. Redirect analytics are captured without making the redirect depend on a separate analytics request.
 
